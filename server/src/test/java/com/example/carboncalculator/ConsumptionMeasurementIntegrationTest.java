@@ -115,7 +115,7 @@ class ConsumptionMeasurementIntegrationTest {
             assertEquals(HttpStatus.OK, authResp.getStatusCode());
             adminToken = authResp.getBody().accessToken();
         }
-        institutionId = createInstitution("MED-" + System.nanoTime());
+        institutionId = createInstitution(TestAcronyms.unique("MED"));
         modelId = createEquipmentModel("Desktop-" + System.nanoTime(), 65);
         osId = createOperatingSystem("Windows 10");
         monitorId = createMonitor("Monitor-" + System.nanoTime(), 21);
@@ -184,17 +184,25 @@ class ConsumptionMeasurementIntegrationTest {
 
     // @spec:AC-132
     @Test
-    void deveGuardarVariasMedicoesEUsarAMaisRecente() {
+    void deveGuardarVariasMedicoesEUsarAMediaDaCampanhaMaisRecente() {
         UUID configId = createConfiguration(modelId, osId, monitorId);
         UUID periodId = setupLabWithSchedule(List.of(configId));
 
+        // Same date = one campaign: the target's power is the mean of its units
         createMeasurement(TargetType.COMPUTER, modelId, osId, null, "90", 4, null, HttpStatus.CREATED);
         createMeasurement(TargetType.COMPUTER, modelId, osId, null, "120", 4, null, HttpStatus.CREATED);
 
         assertEquals(2, get("/consumption-measurements?equipmentModelId=" + modelId).get("totalElements").asInt());
         JsonNode source = sourceOf(get("/academic-periods/" + periodId + "/emissions").get("consumptionSources"), configId);
-        assertEquals(120, source.get("computerWatts").asInt());
+        assertEquals(105, source.get("computerWatts").asInt());
         assertEquals("measurement_computer+specification_monitor", source.get("consumptionSource").asText());
+
+        // A newer campaign replaces the older one
+        createMeasurement(TargetType.COMPUTER, modelId, osId, null, "80", MEASURED_ON.plusDays(1), 4, null,
+                HttpStatus.CREATED);
+
+        JsonNode after = sourceOf(get("/academic-periods/" + periodId + "/emissions").get("consumptionSources"), configId);
+        assertEquals(80, after.get("computerWatts").asInt());
     }
 
     // @spec:AC-129
@@ -224,7 +232,7 @@ class ConsumptionMeasurementIntegrationTest {
     void naoDeveMostrarMedicoesDeOutraInstituicao() {
         createMeasurement(TargetType.MONITOR, null, null, monitorId, "21", 4, null, HttpStatus.CREATED);
 
-        institutionId = createInstitution("OUT-" + System.nanoTime());
+        institutionId = createInstitution(TestAcronyms.unique("OUT"));
 
         assertEquals(0, get("/consumption-measurements").get("totalElements").asInt());
     }
@@ -236,7 +244,7 @@ class ConsumptionMeasurementIntegrationTest {
                 new HttpEntity<>(new CreateOperatingSystemRequest("Windows 10"), headers()), String.class);
         assertEquals(HttpStatus.CONFLICT, duplicate.getStatusCode());
 
-        institutionId = createInstitution("OUT-" + System.nanoTime());
+        institutionId = createInstitution(TestAcronyms.unique("OUT"));
         createOperatingSystem("Windows 10");
     }
 
@@ -244,8 +252,14 @@ class ConsumptionMeasurementIntegrationTest {
 
     private JsonNode createMeasurement(TargetType type, UUID model, UUID os, UUID monitor, String watts,
                                        Integer interval, String conditions, HttpStatus expected) {
+        return createMeasurement(type, model, os, monitor, watts, MEASURED_ON, interval, conditions, expected);
+    }
+
+    private JsonNode createMeasurement(TargetType type, UUID model, UUID os, UUID monitor, String watts,
+                                       LocalDate measuredOn, Integer interval, String conditions,
+                                       HttpStatus expected) {
         CreateConsumptionMeasurementRequest request = new CreateConsumptionMeasurementRequest(
-                type, model, os, monitor, new BigDecimal(watts), 12, interval, MEASURED_ON, conditions);
+                type, model, os, monitor, new BigDecimal(watts), 12, interval, measuredOn, conditions);
         ResponseEntity<String> response = restTemplate.exchange("/consumption-measurements", HttpMethod.POST,
                 new HttpEntity<>(request, headers()), String.class);
         assertEquals(expected, response.getStatusCode(), response.getBody());

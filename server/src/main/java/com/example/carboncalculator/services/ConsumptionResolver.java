@@ -1,8 +1,11 @@
 package com.example.carboncalculator.services;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.springframework.stereotype.Component;
@@ -33,8 +36,7 @@ public class ConsumptionResolver {
             List<ConsumptionMeasurement> combined = measurementRepository
                     .findCombinedMeasurements(modelId, osId, monitorId);
             if (!combined.isEmpty()) {
-                ConsumptionMeasurement latest = combined.get(0);
-                int totalWatts = latest.getAverageWatts().intValue();
+                int totalWatts = campaignWatts(combined);
                 return new ResolvedConsumption(totalWatts, 0, 0, totalWatts, "measurement_combined");
             }
         }
@@ -50,8 +52,8 @@ public class ConsumptionResolver {
         boolean hasMonitorMeasurement = !monitorMeasurements.isEmpty();
 
         if (hasComputerMeasurement && hasMonitorMeasurement) {
-            int computerWatts = computerMeasurements.get(0).getAverageWatts().intValue();
-            int monitorWatts = monitorMeasurements.get(0).getAverageWatts().intValue();
+            int computerWatts = campaignWatts(computerMeasurements);
+            int monitorWatts = campaignWatts(monitorMeasurements);
             return new ResolvedConsumption(computerWatts + monitorWatts, computerWatts, monitorWatts,
                     computerWatts + monitorWatts, "measurement_computer+measurement_monitor");
         }
@@ -62,14 +64,14 @@ public class ConsumptionResolver {
         int specMonitorWatts = (monitor != null && monitor.getWatts() != null) ? monitor.getWatts() : 0;
 
         if (hasComputerMeasurement) {
-            int computerWatts = computerMeasurements.get(0).getAverageWatts().intValue();
+            int computerWatts = campaignWatts(computerMeasurements);
             String source = monitor != null ? "measurement_computer+specification_monitor" : "measurement_computer";
             return new ResolvedConsumption(computerWatts + specMonitorWatts, computerWatts, specMonitorWatts,
                     computerWatts + specMonitorWatts, source);
         }
 
         if (hasMonitorMeasurement) {
-            int monitorWatts = monitorMeasurements.get(0).getAverageWatts().intValue();
+            int monitorWatts = campaignWatts(monitorMeasurements);
             return new ResolvedConsumption(specComputerWatts + monitorWatts, specComputerWatts, monitorWatts,
                     specComputerWatts + monitorWatts, "specification_computer+measurement_monitor");
         }
@@ -109,6 +111,22 @@ public class ConsumptionResolver {
             }
         }
         return missing;
+    }
+
+    /**
+     * Power of a target from its latest measurement campaign: the mean of all measurements taken on the
+     * most recent measurement date. Units of the same model differ (up to 3x in the FACOMP study), so
+     * one unit alone would not represent the target; older campaigns are left out so a new round of
+     * measurements replaces the previous one. Expects the list ordered by measurement date, newest first.
+     */
+    static int campaignWatts(List<ConsumptionMeasurement> measurements) {
+        LocalDate latestDate = measurements.get(0).getMeasurementDate();
+        List<BigDecimal> latest = measurements.stream()
+                .filter(m -> Objects.equals(m.getMeasurementDate(), latestDate))
+                .map(ConsumptionMeasurement::getAverageWatts)
+                .toList();
+        BigDecimal sum = latest.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+        return sum.divide(BigDecimal.valueOf(latest.size()), 0, RoundingMode.HALF_UP).intValue();
     }
 
     public record ResolvedConsumption(
