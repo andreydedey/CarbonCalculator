@@ -132,7 +132,7 @@ class EmissionCalculationIntegrationTest {
         }
 
         // Create institution with default lab
-        InstitutionDTO institution = createInstitution("TEST-" + System.nanoTime());
+        InstitutionDTO institution = createInstitution(TestAcronyms.unique("TEST"));
         institutionId = institution.id();
     }
 

@@ -126,7 +126,7 @@ class EmissionSnapshotIntegrationTest {
             adminToken = authResp.getBody().accessToken();
         }
 
-        institutionId = createInstitution("TEST-" + System.nanoTime()).id();
+        institutionId = createInstitution(TestAcronyms.unique("TEST")).id();
     }
 
     // ========================= HTTP helpers =========================
@@ -471,7 +471,7 @@ class EmissionSnapshotIntegrationTest {
     // @spec:AC-142 RLS: snapshots de outra instituição não são retornados
     @Test
     void deveIsolarSnapshotsPorInstituicaoViaRls() {
-        UUID otherInstitutionId = createInstitution("OTH-" + System.nanoTime()).id();
+        UUID otherInstitutionId = createInstitution(TestAcronyms.unique("OTH")).id();
         endedMarch2025(otherInstitutionId);
         capture(otherInstitutionId);
 

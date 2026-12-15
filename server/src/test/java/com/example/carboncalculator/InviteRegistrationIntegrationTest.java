@@ -98,7 +98,7 @@ class InviteRegistrationIntegrationTest {
             adminToken = authResp.getBody().accessToken();
         }
 
-        InstitutionDTO institution = createInstitution("INV-" + System.nanoTime());
+        InstitutionDTO institution = createInstitution(TestAcronyms.unique("INV"));
         institutionId = institution.id();
     }
 
@@ -157,7 +157,7 @@ class InviteRegistrationIntegrationTest {
     @Test
     void inviteExistingUser_noInviteLink() {
         // Create an existing (non-admin) user via invite+accept in a temporary institution
-        InstitutionDTO tempInst = createInstitution("TEMP-" + System.nanoTime());
+        InstitutionDTO tempInst = createInstitution(TestAcronyms.unique("TEMP"));
         String existingEmail = "existing-" + System.nanoTime() + "@test.com";
         UserMemberDTO pending = inviteInInstitution(existingEmail, "RESEARCHER", tempInst.id());
         String rawToken = pending.inviteLink().replace("/register?token=", "");
@@ -251,7 +251,7 @@ class InviteRegistrationIntegrationTest {
         String email = "multi-" + System.nanoTime() + "@test.com";
 
         // Create a second institution
-        InstitutionDTO inst2 = createInstitution("INV2-" + System.nanoTime());
+        InstitutionDTO inst2 = createInstitution(TestAcronyms.unique("INV2"));
 
         // Invite the same email in both institutions
         UserMemberDTO inv1 = invite(email, "RESEARCHER");
@@ -289,7 +289,7 @@ class InviteRegistrationIntegrationTest {
         restTemplate.postForEntity("/auth/invitations/{token}/accept", request, AuthResponse.class, rawToken1);
 
         // Create another institution, invite same email (will be ACTIVE since user exists)
-        InstitutionDTO inst2 = createInstitution("DUP2-" + System.nanoTime());
+        InstitutionDTO inst2 = createInstitution(TestAcronyms.unique("DUP2"));
 
         // Manually create a PENDING invite with token for the same email
         // (simulating a race condition: invite was created before user registered, but user registered via different invite)

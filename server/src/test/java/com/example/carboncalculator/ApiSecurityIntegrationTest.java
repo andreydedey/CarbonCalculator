@@ -84,7 +84,7 @@ class ApiSecurityIntegrationTest {
             assertEquals(HttpStatus.OK, login.getStatusCode());
             adminToken = login.getBody().accessToken();
         }
-        institutionId = createInstitution("SEC-" + System.nanoTime()).id();
+        institutionId = createInstitution(TestAcronyms.unique("SEC")).id();
     }
 
     private HttpHeaders headers(String token, UUID tenantId) {
@@ -193,7 +193,7 @@ class ApiSecurityIntegrationTest {
     @Test
     void deveMembroLerSuaInstituicaoMasNaoAsDeOutros() {
         String researcherToken = researcherTokenFor(institutionId);
-        UUID otherInstitutionId = createInstitution("OTH-" + System.nanoTime()).id();
+        UUID otherInstitutionId = createInstitution(TestAcronyms.unique("OTH")).id();
 
         assertEquals(HttpStatus.OK,
                 exchange("/institutions/" + institutionId, HttpMethod.GET, null, researcherToken, null)
