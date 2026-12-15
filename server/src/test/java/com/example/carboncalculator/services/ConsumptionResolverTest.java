@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -128,6 +129,34 @@ class ConsumptionResolverTest {
         assertEquals(21, withMonitor.monitorWatts());
         assertEquals("measurement_computer+specification_monitor", withMonitor.source());
         assertEquals("measurement_computer", withoutMonitor.source());
+    }
+
+    private static ConsumptionMeasurement measuredOn(String date, String watts) {
+        return ConsumptionMeasurement.builder()
+                .measurementDate(LocalDate.parse(date)).averageWatts(new BigDecimal(watts)).build();
+    }
+
+    // @spec:AC-132
+    @Test
+    void medicoesDoMesmoDiaViramAMediaDaCampanha() {
+        // Repository order: newest date first; ties keep no meaningful order
+        when(repository.findComputerMeasurements(desktop.getId(), linux.getId())).thenReturn(List.of(
+                measuredOn("2025-03-28", "98.83"),
+                measuredOn("2025-03-28", "78.23"),
+                measuredOn("2025-03-28", "108.47")));
+
+        assertEquals(95, resolver.resolve(config(desktop, linux, null)).computerWatts());
+    }
+
+    // @spec:AC-132
+    @Test
+    void campanhaMaisRecenteSubstituiAsAnteriores() {
+        when(repository.findMonitorMeasurements(monitorA.getId())).thenReturn(List.of(
+                measuredOn("2026-05-10", "20"),
+                measuredOn("2026-05-10", "23"),
+                measuredOn("2025-01-15", "40")));
+
+        assertEquals(22, resolver.resolve(config(desktop, windows, monitorA)).monitorWatts());
     }
 
     @Test

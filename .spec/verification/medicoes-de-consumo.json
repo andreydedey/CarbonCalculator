@@ -74,7 +74,7 @@
     },
     "AC-132": {
       "status": "pass",
-      "testName": "@spec:AC-132 deveGuardarVariasMedicoesEUsarAMaisRecente",
+      "testName": "@spec:AC-132 deveGuardarVariasMedicoesEUsarAMediaDaCampanhaMaisRecente",
       "method": "tap"
     },
     "AC-133": {

@@ -138,7 +138,7 @@ class ClassOccurrenceIntegrationTest {
             assertEquals(HttpStatus.OK, authResp.getStatusCode());
             adminToken = authResp.getBody().accessToken();
         }
-        institutionId = createInstitution("OCC-" + System.nanoTime()).id();
+        institutionId = createInstitution(TestAcronyms.unique("OCC")).id();
     }
 
     // ========================= GRID STATIONS =========================
