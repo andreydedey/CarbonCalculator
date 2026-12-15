@@ -36,7 +36,7 @@ Nem toda instituição vai ter wattímetro disponível de imediato. Por isso a p
 - **Dado** que existe medição e também especificação para a mesma parte, **quando** o cálculo é executado, **então** a medição é usada.
 - **Dado** que só existe especificação, **quando** o cálculo é executado, **então** o consumo do computador é estimado pela potência de projeto do processador (e da placa de vídeo, se houver) e o do monitor pela potência nominal, e o resultado é sinalizado como estimativa.
 - **Dado** que uma parte não tem medição nem especificação, **quando** solicito o cálculo, **então** ele não é executado e a pendência é indicada.
-- **Dado** que registro mais de uma medição para o mesmo alvo, **quando** faço o cálculo, **então** escolho de forma explícita qual medição usar ou uso a média delas.
+- **Dado** que registro mais de uma medição para o mesmo alvo, **quando** faço o cálculo, **então** é usada a média das medições da data mais recente, e as de datas anteriores ficam fora do cálculo.
 - **Dado** que registro uma medição muito distante das demais do mesmo alvo, **então** a plataforma alerta sobre a discrepância sem impedir o registro.
 - **Dado** que registro uma medição, **quando** informo sua data, **então** a data fica guardada para rastreabilidade. O fator de emissão aplicado depende dos meses do período letivo calculado, e não da data da medição.
 - **Dado** que vejo qualquer resultado, **quando** consulto sua origem, **então** identifico, para cada configuração, se o consumo do computador e o do monitor vieram de medição separada, medição conjunta ou especificação.

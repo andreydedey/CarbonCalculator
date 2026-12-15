@@ -74,7 +74,7 @@ O motor de cálculo (PRD 06) já existe e funciona, mas usa exclusivamente TDP d
 - Listagem de medições com filtros por tipo, modelo, SO e monitor (paginada)
 - Integração com `EmissionCalculationService`: `ConsumptionResolver` aplica hierarquia de fontes por configuração
 - Hierarquia de fontes: COMBINED > (COMPUTER + MONITOR) > combinação mista (uma medição + uma spec) > especificação pura
-- Seleção de medição no cálculo: default = mais recente por data; opção AVERAGE; opção EXPLICIT com ID específico por alvo
+- Seleção de medição no cálculo: média das medições da data mais recente do alvo
 - Campo `consumptionSource` atualizado no resultado do cálculo para refletir a origem real por componente
 - Endpoint POST `/api/v1/academic-periods/{id}/emissions` para cálculo com seleção explícita de medições (GET existente mantido com comportamento default)
 - Tela de medições integrada às páginas de modelos de computador (aba "Medições")
@@ -244,11 +244,14 @@ Para cada configuração (equipment_model + operating_system + monitor) no cálc
 
 **Quando há múltiplas medições para o mesmo alvo:**
 
-| Estratégia     | Comportamento                                               |
-| -------------- | ----------------------------------------------------------- |
-| `LATEST` (default) | Usa a medição com `measurement_date` mais recente      |
-| `AVERAGE`      | Usa a média aritmética de `average_watts` de todas        |
-| `EXPLICIT`     | Usa o `measurementId` específico fornecido por alvo       |
+Usa a média de `average_watts` das medições com a `measurement_date` mais
+recente do alvo (a "campanha" mais recente), arredondada para watts inteiros.
+Medições de datas anteriores ficam fora do cálculo, para que uma nova rodada de
+medições substitua a anterior. Unidades do mesmo modelo variam bastante (até 3×
+no estudo da FACOMP), e o estudo de referência preencheu as máquinas não medidas
+com a média do grupo; a média reproduz esse critério e mantém o cálculo
+determinístico mesmo quando várias medições têm a mesma data. As estratégias
+`LATEST`, `AVERAGE` e `EXPLICIT` previstas inicialmente não foram implementadas.
 
 O `ConsumptionResolver` recebe a lista de todas as medições da instituição em batch (evita N+1) e aplica a estratégia por alvo antes do cálculo.
 
@@ -517,7 +520,7 @@ export const consumptionMeasurementSchema = z.discriminatedUnion('targetType', [
 | ----- | ------- | ------------- | --------- |
 | CHECK constraint de integridade por tipo é verbosa; erros de validação vindos do banco têm mensagem genérica | Médio | Alta | Enforçar a mesma lógica na service layer com exceção legível antes de chegar no banco; o CHECK é rede de segurança |
 | Outlier com limiar fixo (50%) pode gerar ruído ou falsos alarmes | Baixo | Média | Mostrar média existente e número de medições no alerta para o gestor ter contexto; só calcular com 2+ medições anteriores |
-| Múltiplas medições para o mesmo alvo → usuário confuso sobre qual usar | Médio | Alta | Default claro (mais recente); UI lista medições ordenadas por data com badge de "em uso no cálculo" |
+| Múltiplas medições para o mesmo alvo → usuário confuso sobre qual usar | Médio | Alta | Regra única e fixa (média da campanha mais recente); UI lista medições ordenadas por data com badge de "em uso no cálculo" |
 | `ConsumptionResolver` adiciona queries no caminho crítico do cálculo | Médio | Baixa | Buscar todas as medições da instituição em batch único antes do cálculo; nunca N+1 por configuração |
 | Medição COMBINED e medições separadas coexistindo → resultado divergente conforme estratégia | Alto | Média | Hierarquia clara documentada; `TransparencyPanel` exibe exatamente qual medição foi usada por configuração |
 | Medição referencia equipamento que foi excluído posteriormente | Médio | Baixa | FKs com `ON DELETE RESTRICT` — modelo/monitor em uso por medição não pode ser excluído; mensagem de erro orientando |
@@ -584,7 +587,7 @@ export const consumptionMeasurementSchema = z.discriminatedUnion('targetType', [
 - Medição COMPUTER + MONITOR → source = "measurement_computer+measurement_monitor"
 - Medição COMBINED para (model + OS + monitor) → source = "measurement_combined", totalWatts = medição; computerWatts e monitorWatts null
 - Medição COMBINED + COMPUTER separada para o mesmo (model+OS) → COMBINED tem prioridade
-- 2 medições COMPUTER com estratégia LATEST → usa a com `measurementDate` mais recente
+- 2 medições COMPUTER na mesma data → usa a média; medição de data posterior → substitui as anteriores
 - 2 medições COMPUTER com estratégia AVERAGE → usa média de `averageWatts`
 - 2 medições COMPUTER com estratégia EXPLICIT e ID específico → usa exatamente aquela
 

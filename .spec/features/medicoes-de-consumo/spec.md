@@ -127,11 +127,11 @@ saber quanto peso dar a ele.
 Como pesquisador, quero manter várias medições da mesma configuração, para lidar com a variação
 entre unidades do mesmo modelo.
 
-#### AC-132 — Várias medições do mesmo alvo ficam guardadas e o cálculo usa a mais recente
+#### AC-132 — Várias medições do mesmo alvo ficam guardadas e o cálculo usa a média da campanha mais recente
 
-- **Dado** que registro duas medições para o mesmo alvo
+- **Dado** que registro várias medições para o mesmo alvo
 - **Quando** listo as medições e calculo as emissões
-- **Então** as duas aparecem na lista e o cálculo usa a de data mais recente (no mesmo dia, a última registrada)
+- **Então** todas aparecem na lista e o cálculo usa a média das medições da data mais recente; medições de datas anteriores ficam fora do cálculo
 
 #### AC-133 — Medição muito distante das demais gera alerta sem impedir o registro
 
